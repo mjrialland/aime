@@ -1,0 +1,12 @@
+FROM registry.fedoraproject.org/fedora-minimal:latest
+
+RUN microdnf install -y python3 python3-pip python3-tkinter xorg-x11-server-Xvfb scrot shadow-utils && \
+    microdnf clean all
+
+RUN pip3 install --no-cache-dir matplotlib pillow numpy
+
+WORKDIR /workspace
+RUN useradd -m -u 1000 appuser && chown -R appuser:appuser /workspace
+USER appuser
+
+ENTRYPOINT ["/bin/bash"]

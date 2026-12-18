@@ -1,0 +1,63 @@
+# Python environments & caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+dist/
+build/
+
+# Secrets, TLS certificates & environment overrides
+.env
+.env.*
+!.env.example
+/certs/
+*.pem
+*.key
+*.crt
+
+# SQLite databases & logs
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.log
+*.jsonl
+/logs/
+
+# Runtime data, user uploads, generated artifacts & sandboxes
+/data/
+/tmp/
+/backups/
+
+# Voice models & large ML weights / binaries
+/voice_models/
+*.onnx
+*.onnx.json
+*.ort
+*.gguf
+*.bin
+*.safetensors
+*.pt
+*.pth
+*.wav
+*.mp3
+*.ogg
+*.flac
+*.aac
+*.m4a
+*.tar.gz
+*.zip
+
+# Editor & OS files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp

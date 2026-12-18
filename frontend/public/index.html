@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#090b10" />
+  <title>Amy AI &amp; AIME — Artificial Intelligence Meaningful Execution</title>
+  <link rel="stylesheet" href="/vendor/github-dark.min.css" />
+  <link rel="stylesheet" href="/css/styles.css?v=2.2.3" />
+</head>
+<body>
+  <!-- Top Navigation & System Telemetry Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">
+        <span class="pulse-ring"></span>
+        <span class="logo-letter">A</span>
+      </div>
+      <div class="brand-titles">
+        <h1>Amy AI <span class="badge-aime">AIME Engine</span></h1>
+        <p class="subtitle">Artificial Intelligence Meaningful Execution</p>
+      </div>
+    </div>
+
+    <!-- Single Topbar Menu Dropdown for System Controls & Household Profile -->
+    <div class="topbar-menu-wrapper" id="topbarMenuWrapper">
+      <button class="topbar-menu-btn" id="topMenuToggleBtn" aria-haspopup="true" aria-expanded="false" title="System Settings, Models & Household Menu">
+        <span class="user-avatar-circle" id="topUserAvatar" style="background:#6366f1;">A</span>
+        <span class="user-name-label" id="topUserName">Admin</span>
+        <span class="menu-icon-bars">☰</span>
+      </button>
+
+      <!-- Dropdown Menu -->
+      <div class="topbar-dropdown-menu" id="topNavDropdownMenu" style="display: none;">
+        <!-- Section 1: Household Profile & Accounts -->
+        <div class="menu-section">
+          <div class="menu-section-header">
+            <span>👤 Household Profile</span>
+            <span class="menu-role-tag" id="menuRoleTag">Admin</span>
+          </div>
+          <div class="menu-user-row">
+            <div class="menu-user-info">
+              <span class="user-avatar-circle" id="menuUserAvatar" style="background:#6366f1;">A</span>
+              <div>
+                <strong id="menuUserName">Household Admin</strong>
+                <small id="menuUserSub">Active User</small>
+              </div>
+            </div>
+            <button class="btn-menu-action" id="switchUserBtn" title="Switch to another household profile">
+              🔄 Switch
+            </button>
+          </div>
+
+          <!-- Household Management (Admin Only) -->
+          <button class="btn-menu-item" id="manageHouseholdBtn" style="display:none;" title="Manage household member PINs and accounts">
+            👥 Manage Household Accounts
+          </button>
+
+          <!-- Admin Audit Picker (Admin Only) -->
+          <div class="menu-item-row" id="adminAuditPicker" style="display:none;">
+            <span class="menu-item-label">🛡️ Household Audit:</span>
+            <select id="adminAuditSelect" class="menu-select" title="Admin Auditing: View Household Members' Sessions & Artifacts">
+              <option value="">My Sessions</option>
+              <option value="all">All Household</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Section 2: LLM Engines & Telemetry -->
+        <div class="menu-section">
+          <div class="menu-section-header">
+            <span>🧠 System Telemetry &amp; Cores</span>
+          </div>
+          <div class="menu-telemetry-row">
+            <div class="menu-telemetry-item" id="amyStatusPill" title="Fast Conversational LLM (Port 8080)">
+              <span class="dot" id="amyDot"></span>
+              <div>
+                <small>Amy Core (8080)</small>
+                <strong id="amyModelLabel">Gemma-4-E4B</strong>
+              </div>
+            </div>
+            <div class="menu-telemetry-item" id="aimeStatusPill" title="Multi-Agent Reasoning & Debate LLM (Port 8081)">
+              <span class="dot" id="aimeDot"></span>
+              <div>
+                <small>AIME Core (8081)</small>
+                <strong id="aimeModelLabel">Gemma4-12B</strong>
+              </div>
+            </div>
+          </div>
+          <div class="menu-telemetry-sub" id="latencyPill">
+            <span>Response Latency (TTFT):</span>
+            <strong id="lastLatencyLabel">-- ms</strong>
+          </div>
+          <button class="btn-menu-item" id="openModelsModalBtn" title="Browse and assign GGUF models from /var/ai/ggufs">
+            ⚙️ GGUF Models &amp; Core Routing
+          </button>
+        </div>
+
+        <!-- Section 3: Audio & Voice Output -->
+        <div class="menu-section">
+          <div class="menu-section-header">
+            <span>🔊 Audio Output</span>
+          </div>
+          <button class="btn-menu-item" id="toggleVoiceOutputBtn" title="Toggle Amy Kokoro TTS Voice Synthesis">
+            🔊 <span id="ttsStatusLabel">TTS Voice Output: On</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace Split Grid -->
+  <main class="workspace">
+    <!-- LEFT PANE: Amy 3D Animated Avatar + Live Voice & Chat -->
+    <section class="amy-stage-panel">
+      <!-- 3D Avatar Viewport -->
+      <div class="avatar-container" id="avatarContainer">
+        <canvas id="avatarCanvas"></canvas>
+
+        <!-- Floating Status & Mood Overlay -->
+        <div class="avatar-hud-top">
+          <div class="amy-state-badge" id="amyStateBadge">
+            <span class="state-indicator" id="amyStateIndicator"></span>
+            <span id="amyStateText">Amy Ready — Listening</span>
+          </div>
+          <div class="mood-selector">
+            <button class="mood-btn active" data-mood="happy" title="Happy / Upbeat">😊</button>
+            <button class="mood-btn" data-mood="focused" title="Focused / Analytical">🧐</button>
+            <button class="mood-btn" data-mood="excited" title="Excited / Energetic">✨</button>
+          </div>
+        </div>
+
+        <!-- Audio Waveform Visualizer Overlay -->
+        <div class="avatar-hud-bottom">
+          <canvas id="waveformCanvas" width="360" height="44"></canvas>
+        </div>
+      </div>
+
+      <!-- Amy Conversational Transcript & Input -->
+      <div class="chat-panel">
+        <!-- Session Switcher & Speech Agent Controls (Language + Voice) -->
+        <div class="session-bar">
+          <div class="session-picker">
+            <span class="session-icon">💬</span>
+            <select id="sessionSelect" title="Select Chat Session">
+              <option value="default">Main Chat</option>
+            </select>
+            <button class="btn-icon btn-sm" id="newSessionBtn" title="Start a fresh chat session with new context">+ New</button>
+            <button class="btn-icon btn-sm" id="deleteSessionBtn" title="Delete current session">🗑️</button>
+          </div>
+          <div class="speech-agent-group">
+            <div class="language-picker" title="Amy Language Selection & Hard Override">
+              <span class="lang-icon">🌐</span>
+              <select id="languageSelect" title="Amy Language Selection & Hard Override">
+                <option value="auto" selected>Auto-Detect Language</option>
+                <option value="en">English (US)</option>
+                <option value="es">Español (Spanish)</option>
+                <option value="fr">Français (French)</option>
+                <option value="it">Italiano (Italian)</option>
+                <option value="ja">日本語 (Japanese)</option>
+                <option value="zh">中文 (Chinese)</option>
+                <option value="pt">Português (Portuguese)</option>
+                <option value="hi">हिन्दी (Hindi)</option>
+              </select>
+            </div>
+            <div class="voice-picker" title="Amy Kokoro Neural Voice Selection">
+              <span class="voice-icon">🎙️</span>
+              <select id="voiceSelect" title="Kokoro American Female Voice">
+                <option value="af_heart" selected>Kokoro: Heart (Warm US Female)</option>
+                <option value="af_bella">Kokoro: Bella (Expressive US Female)</option>
+                <option value="af_sarah">Kokoro: Sarah (Calm US Female)</option>
+                <option value="af_nicole">Kokoro: Nicole (Crisp US Female)</option>
+                <option value="af_sky">Kokoro: Sky (Youthful US Female)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Monitor Grounding Banner (appears when Monitor briefs Amy on story/project) -->
+        <div class="grounding-banner" id="groundingBanner" style="display:none;">
+          <div class="grounding-header">
+            <span>🧠 <strong>Monitor Grounding:</strong> Story Context Active</span>
+            <button class="btn-dismiss-grounding" id="dismissGroundingBtn" title="Dismiss">✕</button>
+          </div>
+          <div class="grounding-text" id="groundingText"></div>
+        </div>
+
+        <!-- Active Session Deliverable Artifact Banner -->
+        <div class="artifact-context-banner" id="activeArtifactBanner" style="display:none;">
+          <div class="artifact-banner-header">
+            <span>📄 <strong>Session Artifact:</strong> <span id="activeArtifactTitle">None</span></span>
+            <div class="artifact-banner-actions">
+              <button id="askReviewerBtn" title="Ask Reviewer a question about this artifact">🔍 Ask Reviewer</button>
+              <button id="pivotArtifactBtn" title="Ask team to take this plan in a new direction">⚡ Pivot Direction</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="chat-messages" id="chatMessages">
+          <div class="msg msg-amy">
+            <div class="msg-avatar">A</div>
+            <div class="msg-bubble">
+              <div class="msg-meta"><strong>Amy</strong> • Front Agent</div>
+              <div class="msg-text">
+                Hi there! I'm <strong>Amy</strong>. You can chat or spitball story ideas with me directly, or attach a manuscript for the <strong>Monitor</strong>, <strong>Skeptic</strong>, <strong>Builder</strong>, and <strong>Doer</strong>. Even while the team is debating, the Monitor keeps me briefed so we can keep brainstorming together!
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- File Attachment Preview Banner -->
+        <div class="file-preview-bar" id="filePreviewBar" style="display:none;">
+          <span class="file-chip">
+            📄 <strong id="attachedFileName">document.txt</strong>
+            <small id="attachedFileSize"></small>
+          </span>
+          <button class="btn-clear-file" id="clearFileBtn" title="Remove file">✕</button>
+        </div>
+
+        <!-- Input Bar with Live Mic & Speech Stop -->
+        <form class="chat-input-bar" id="chatForm">
+          <div class="chat-input-main-row">
+            <label class="btn-attach" for="fileInput" title="Attach image, audio, manuscript, or code file">
+              📎
+              <input type="file" id="fileInput" accept=".txt,.md,.py,.js,.html,.json,.png,.jpg,.jpeg,.webp,.wav,.mp3,.ogg,.m4a" hidden />
+            </label>
+            <input
+              type="text"
+              id="chatInput"
+              placeholder="Talk to Amy, attach media, or submit a project for AIME..."
+              autocomplete="off"
+            />
+          </div>
+          <div class="chat-input-actions-row">
+            <div class="chat-input-tools">
+              <button type="button" class="btn-mic" id="micToggleBtn" title="Click to toggle live microphone & VAD">
+                <span class="mic-icon">🎙️</span>
+                <span id="micBtnLabel">Talk</span>
+              </button>
+              <button type="button" class="btn-stop-speaking-sm" id="stopSpeechBtn" title="Interrupt Amy's speech" style="display:none;">
+                ⏹️ Stop
+              </button>
+              <label class="force-aime-toggle" title="Force dispatch to AIME multi-agent debate team">
+                <input type="checkbox" id="forceAimeCheck" />
+                <span>⚡ Team</span>
+              </label>
+            </div>
+            <button type="submit" class="btn-send" id="sendBtn">Send ➤</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- RIGHT PANE: AIME Multi-Agent War Room, Debate Auditor & Personas -->
+    <section class="aime-war-room">
+      <div class="war-room-header">
+        <div class="tabs">
+          <button class="tab-btn active" data-tab="debateTab">
+            ⚖️ Live War Room &amp; Debate Audit
+            <span class="badge-count" id="eventCountBadge">0</span>
+          </button>
+          <button class="tab-btn" data-tab="artifactsTab">
+            🛠️ Doer Artifacts
+            <span class="badge-count" id="artifactCountBadge">0</span>
+          </button>
+          <button class="tab-btn" data-tab="personasTab">
+            🎭 Subagent Personas
+            <span class="badge-count" id="personaCountBadge">5</span>
+          </button>
+        </div>
+
+        <!-- Task Selector & Track & Stream Controls -->
+        <div class="task-controls">
+          <div class="task-selector-group">
+            <select id="streamFilterSelect" class="filter-select" title="Filter active vs archived task streams">
+              <option value="active">Active Streams</option>
+              <option value="archived">Archived Streams</option>
+            </select>
+            <select id="taskSelector" class="task-select" title="Select active or past AIME task">
+              <option value="">— Active AIME Task Stream —</option>
+            </select>
+            <span class="track-badge" id="taskTrackBadge" style="display:none;"></span>
+          </div>
+
+          <div class="task-actions-group">
+            <select id="roundsSelector" class="rounds-select" title="Number of Skeptic vs Builder debate rounds">
+              <option value="1">1 Round</option>
+              <option value="2" selected>2 Rounds</option>
+              <option value="3">3 Rounds</option>
+              <option value="4">4 Rounds</option>
+            </select>
+            <button class="btn-action-sm" id="exportTaskBtn" title="Export War Room audit transcript, code, and artifacts as Markdown" disabled>
+              📥 Export
+            </button>
+            <button class="btn-action-sm" id="archiveTaskBtn" title="Archive completed task stream to clean up the active feed" disabled>
+              📦 Archive
+            </button>
+            <button class="btn-action-sm btn-action-danger" id="deleteTaskBtn" title="Permanently delete failed or misunderstood task stream" disabled>
+              🗑️ Delete
+            </button>
+            <button class="btn-stop-pool" id="stopPoolBtn" title="Stop any active work being done by the agent pool" disabled>
+              ⏹️ Stop Agent Pool
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 1: LIVE DEBATE & MONITOR AUDIT -->
+      <div class="tab-content active" id="debateTab">
+        <!-- Active Agent Roster Strip -->
+        <div class="agent-roster-strip" id="agentRosterStrip">
+          <div class="agent-node" data-agent="monitor" style="--agent-color: #6366f1;">
+            <span class="node-dot"></span>
+            <strong>Monitor</strong>
+            <small>Arbiter</small>
+          </div>
+          <div class="agent-connector">⇄</div>
+          <div class="agent-node" data-agent="skeptic" style="--agent-color: #ef4444;">
+            <span class="node-dot"></span>
+            <strong>Skeptic</strong>
+            <small>Critique</small>
+          </div>
+          <div class="agent-connector">⚔️</div>
+          <div class="agent-node" data-agent="builder" style="--agent-color: #10b981;">
+            <span class="node-dot"></span>
+            <strong>Builder</strong>
+            <small>Architect</small>
+          </div>
+          <div class="agent-connector">⇄</div>
+          <div class="agent-node" data-agent="reviewer" style="--agent-color: #06b6d4;">
+            <span class="node-dot"></span>
+            <strong>Reviewer</strong>
+            <small>Evaluator</small>
+          </div>
+          <div class="agent-connector">⇄</div>
+          <div class="agent-node" data-agent="coder" style="--agent-color: #10b981;">
+            <span class="node-dot"></span>
+            <strong>Coder</strong>
+            <small>Coding Excerpt</small>
+            <label class="coder-toggle" title="Toggle Coding Excerpt participation in debates">
+              <input type="checkbox" id="coderToggleCheck" checked />
+              <span class="coder-switch"></span>
+            </label>
+          </div>
+          <div class="agent-connector">➔</div>
+          <div class="agent-node" data-agent="doer" style="--agent-color: #f59e0b;">
+            <span class="node-dot"></span>
+            <strong>Doer</strong>
+            <small>Execution</small>
+          </div>
+          <div class="task-stage-banner" id="taskStageBanner">Idle — Waiting for task</div>
+        </div>
+
+        <!-- Debate Feed -->
+        <div class="debate-feed" id="debateFeed">
+          <div class="empty-state" id="debateEmptyState">
+            <div class="empty-icon">🏛️</div>
+            <h3>AIME Debate &amp; Audit Chamber</h3>
+            <p>
+              When you ask Amy to review a manuscript, design a system, or solve a complex challenge, she immediately hands the task to the <strong>Monitor</strong>.
+              Drop in here anytime to watch the <strong>Skeptic</strong> and <strong>Builder</strong> debate live, inspect their internal reasoning traces, and see the <strong>Doer</strong> build the final deliverable!
+            </p>
+            <div class="quick-prompts">
+              <button class="quick-prompt-btn" data-prompt="Read through this sci-fi story premise: 'A time traveler goes back to prevent the invention of gravity, only to discover memories are stored in gravitational waves.' Look for any plot holes then come up with ways to move forward and write an opening scene.">
+                📖 Sample Manuscript Plot Hole Review
+              </button>
+              <button class="quick-prompt-btn" data-prompt="Design an autonomous drone swarm wildfire detection system. Have the Skeptic poke holes in battery life and comms latency, the Builder propose mesh solutions, and the Doer write a Python simulation.">
+                🚁 Drone Swarm Simulation &amp; Debate
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- User Drop-In Interjection Bar -->
+        <form class="interject-bar" id="interjectForm">
+          <input
+            type="text"
+            id="interjectInput"
+            placeholder="Drop in &amp; steer the debate (Monitor, Skeptic &amp; Builder will hear you in the next round)..."
+          />
+          <button type="submit" class="btn-secondary">Steer Debate</button>
+        </form>
+      </div>
+
+      <!-- TAB 2: DOER ARTIFACTS & DELIVERABLES -->
+      <div class="tab-content" id="artifactsTab">
+        <div class="artifacts-layout">
+          <div class="artifacts-list" id="artifactsList">
+            <div class="empty-state-sm">No artifacts generated yet.</div>
+          </div>
+          <div class="artifact-viewer" id="artifactViewer">
+            <div class="artifact-viewer-header" id="artifactViewerHeader" style="display:none;">
+              <div>
+                <h3 id="artTitle">Artifact Title</h3>
+                <small id="artMeta">Created by Doer</small>
+              </div>
+              <div class="artifact-actions">
+                <button class="btn-secondary btn-sm" id="runSandboxBtn" style="display:none;" title="Execute script inside isolated container sandbox">🧪 Run in Sandbox</button>
+                <button class="btn-secondary btn-sm" id="copyArtifactBtn">📋 Copy</button>
+                <button class="btn-secondary btn-sm" id="downloadArtifactBtn">⬇️ Download</button>
+              </div>
+            </div>
+            <div class="artifact-body" id="artifactBody">
+              <div class="empty-state-sm">Select an artifact on the left to inspect code, simulations, or story drafts created by the Doer.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: UNLIMITED SUBAGENT PERSONA STUDIO -->
+      <div class="tab-content" id="personasTab">
+        <div class="personas-layout">
+          <div class="personas-list-col">
+            <div class="col-header">
+              <h3>Active &amp; Custom Personas</h3>
+              <button class="btn-primary btn-sm" id="newPersonaBtn">+ Add Subagent</button>
+            </div>
+            <div class="personas-cards" id="personasCards"></div>
+          </div>
+
+          <div class="persona-editor-col">
+            <h3 id="personaFormTitle">Create / Edit Subagent Personality</h3>
+            <form id="personaForm" class="persona-form">
+              <div class="form-row">
+                <label>Agent ID (slug)</label>
+                <input type="text" id="pId" placeholder="e.g. historian, security_auditor" required />
+              </div>
+              <div class="form-row">
+                <label>Display Name</label>
+                <input type="text" id="pName" placeholder="e.g. The Historian" required />
+              </div>
+              <div class="form-row">
+                <label>Role / Specialty</label>
+                <input type="text" id="pRole" placeholder="e.g. Worldbuilding &amp; Lore Verifier" required />
+              </div>
+              <div class="form-grid-3">
+                <div class="form-row">
+                  <label>Badge Color</label>
+                  <input type="color" id="pColor" value="#ec4899" />
+                </div>
+                <div class="form-row">
+                  <label>Temperature</label>
+                  <input type="number" id="pTemp" step="0.1" min="0.0" max="1.5" value="0.6" />
+                </div>
+                <div class="form-row">
+                  <label>Participates in Debate</label>
+                  <select id="pEnabled">
+                    <option value="1">Enabled</option>
+                    <option value="0">Disabled</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-row">
+                <label>System Prompt &amp; Personality Directive</label>
+                <textarea id="pPrompt" rows="6" placeholder="Define how this subagent thinks, argues, and contributes during the Monitor's debate rounds..." required></textarea>
+              </div>
+              <div class="form-actions">
+                <button type="submit" class="btn-primary">Save Persona</button>
+                <button type="button" class="btn-danger" id="deletePersonaBtn" style="display:none;">Delete</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Mobile / tablet pane switcher (hidden on desktop) -->
+  <nav class="mobile-nav">
+    <button class="mobile-nav-btn active" data-view="amy">💬 Amy</button>
+    <button class="mobile-nav-btn" data-view="warroom">⚖️ War Room</button>
+  </nav>
+
+  <!-- Models & Engines Configuration Modal -->
+  <div class="modal-overlay" id="modelsModal" style="display:none;">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3>⚙️ GGUF Model Management &amp; Routing</h3>
+        <button class="modal-close" id="closeModelsModalBtn">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">
+          Discovered text and multimodal models in <code>/var/ai/ggufs</code>. Select models for the Fast Core (Amy + rapid debate) and Reasoning Core (Monitor + Doer), or assign custom models to specialist agents.
+        </p>
+
+        <div class="form-row">
+          <label><strong>Fast Conversational Core (Port 8080)</strong> — Amy &amp; Fast Debate</label>
+          <select id="fastModelSelect" class="form-select"></select>
+          <small class="field-hint" id="fastModelHint">Ultra-low latency core (~31ms TTFT) with multimodal vision support.</small>
+        </div>
+
+        <div class="form-row">
+          <label><strong>Reasoning &amp; Arbitration Core (Port 8081)</strong> — Monitor &amp; Doer</label>
+          <select id="reasoningModelSelect" class="form-select"></select>
+          <small class="field-hint" id="reasoningModelHint">Deep thinking and artifact generation core.</small>
+        </div>
+
+        <div class="form-row">
+          <label><strong>Coding Excerpt Agent Model</strong></label>
+          <select id="coderModelSelect" class="form-select"></select>
+          <small class="field-hint">Assign a dedicated coding model (e.g. DeepSeek-Coder) or inherit Fast Core.</small>
+        </div>
+
+        <div class="model-status-card" id="modelStatusCard">
+          <h4>Active Engine Capabilities</h4>
+          <div class="caps-grid">
+            <div>Fast Core: <strong id="fastCoreModalities">Text, Vision</strong></div>
+            <div>Reasoning Core: <strong id="reasonCoreModalities">Text, Vision</strong></div>
+          </div>
+        </div>
+
+        <div class="modal-status-msg" id="modelApplyStatus" style="display:none;"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" id="cancelModelsBtn">Cancel</button>
+        <button type="button" class="btn-primary" id="applyModelsBtn">Apply &amp; Restart Models</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PIN Access Control & Profile Switcher Modal -->
+  <div class="modal-overlay" id="pinLoginModal" style="display:none;">
+    <div class="modal-dialog modal-sm">
+      <div class="modal-header">
+        <h3 id="pinModalTitle">🔒 Household Sign-In</h3>
+        <button class="modal-close" id="closePinModalBtn" style="display:none;">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="profileSelectStep">
+          <p class="modal-desc">Select your profile to start chatting with Amy:</p>
+          <div class="profiles-grid" id="profilesGrid">
+            <!-- Populated with avatar cards -->
+          </div>
+        </div>
+
+        <div id="pinEntryStep" style="display:none;">
+          <div class="selected-user-header">
+            <span class="user-avatar-circle lg" id="selectedUserAvatar">A</span>
+            <div class="selected-user-meta">
+              <h4 id="selectedUserDisplayName">Household Admin</h4>
+              <span class="user-role-tag" id="selectedUserRole">Admin</span>
+            </div>
+            <button type="button" class="btn-text btn-xs" id="backToProfilesBtn">Change</button>
+          </div>
+
+          <div class="pin-entry-container">
+            <label>Enter 4-Digit PIN</label>
+            <div class="pin-dots" id="pinDots">
+              <span class="pin-dot"></span>
+              <span class="pin-dot"></span>
+              <span class="pin-dot"></span>
+              <span class="pin-dot"></span>
+            </div>
+            <input type="password" id="pinInput" maxlength="8" inputmode="numeric" autocomplete="off" class="hidden-pin-input" />
+            <div class="pin-keypad" id="pinKeypad">
+              <button type="button" class="key-btn" data-key="1">1</button>
+              <button type="button" class="key-btn" data-key="2">2</button>
+              <button type="button" class="key-btn" data-key="3">3</button>
+              <button type="button" class="key-btn" data-key="4">4</button>
+              <button type="button" class="key-btn" data-key="5">5</button>
+              <button type="button" class="key-btn" data-key="6">6</button>
+              <button type="button" class="key-btn" data-key="7">7</button>
+              <button type="button" class="key-btn" data-key="8">8</button>
+              <button type="button" class="key-btn" data-key="9">9</button>
+              <button type="button" class="key-btn special" data-key="clear">C</button>
+              <button type="button" class="key-btn" data-key="0">0</button>
+              <button type="button" class="key-btn special" data-key="back">⌫</button>
+            </div>
+            <div class="pin-error-msg" id="pinErrorMsg" style="display:none;"></div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer" id="pinModalFooter" style="display:none;">
+        <button type="button" class="btn-secondary" id="cancelPinBtn">Cancel</button>
+        <button type="button" class="btn-primary" id="submitPinBtn">Unlock Profile</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin Household Accounts Management Modal -->
+  <div class="modal-overlay" id="householdModal" style="display:none;">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <h3>👥 Household Accounts &amp; Access Control</h3>
+        <button class="modal-close" id="closeHouseholdModalBtn">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="household-tabs">
+          <button class="tab-btn active" data-htab="users">Family Members</button>
+          <button class="tab-btn" data-htab="adduser">+ Add New Member</button>
+        </div>
+
+        <!-- Members List View -->
+        <div class="htab-pane active" id="htabUsersPane">
+          <div class="household-users-table-container">
+            <table class="household-table" id="householdTable">
+              <thead>
+                <tr>
+                  <th>Member</th>
+                  <th>Username</th>
+                  <th>Role</th>
+                  <th>Created</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="householdTableBody">
+                <!-- Populated by JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Add Member Form View -->
+        <div class="htab-pane" id="htabAddUserPane" style="display:none;">
+          <form id="addUserForm" class="household-form">
+            <div class="form-grid-2">
+              <div class="form-row">
+                <label>Display Name (e.g. Sarah, Tommy)</label>
+                <input type="text" id="newDisplayName" placeholder="e.g. Sarah" required />
+              </div>
+              <div class="form-row">
+                <label>Username (lowercase slug)</label>
+                <input type="text" id="newUsername" placeholder="e.g. sarah" pattern="[a-zA-Z0-9_\-]+" required />
+              </div>
+            </div>
+            <div class="form-grid-2">
+              <div class="form-row">
+                <label>Simple PIN (e.g. 4 digits)</label>
+                <input type="password" id="newPin" placeholder="e.g. 1234" maxlength="8" required />
+              </div>
+              <div class="form-row">
+                <label>Avatar Color</label>
+                <div class="color-picker-row">
+                  <input type="color" id="newAvatarColor" value="#ec4899" />
+                  <span class="color-preview-label" id="colorPreviewLabel">#ec4899</span>
+                </div>
+              </div>
+            </div>
+            <div class="form-row">
+              <label class="checkbox-label">
+                <input type="checkbox" id="newIsAdmin" />
+                <span>Grant Admin Rights (Can audit everyone's conversations, tasks, and artifacts)</span>
+              </label>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn-primary" id="saveNewUserBtn">Create Household Member</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Reset PIN Submodal / View -->
+        <div class="htab-pane" id="htabResetPinPane" style="display:none;">
+          <form id="resetPinForm" class="household-form">
+            <h4 id="resetPinUserTitle">Reset PIN for Member</h4>
+            <input type="hidden" id="resetPinUserId" />
+            <div class="form-row">
+              <label>New PIN (e.g. 4 digits)</label>
+              <input type="password" id="resetPinInput" placeholder="New PIN" maxlength="8" required />
+            </div>
+            <div class="form-actions">
+              <button type="button" class="btn-secondary" id="cancelResetPinBtn">Back</button>
+              <button type="submit" class="btn-primary">Update PIN</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/vendor/three.min.js"></script>
+  <script src="/vendor/marked.min.js"></script>
+  <script src="/vendor/highlight.min.js"></script>
+  <script src="/js/avatar3d.js?v=2.2.3"></script>
+  <script src="/js/app.js?v=2.2.3"></script>
+</body>
+</html>
